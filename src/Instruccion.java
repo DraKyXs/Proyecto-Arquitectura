@@ -22,7 +22,7 @@ public class Instruccion {
     }
 
     public boolean esStop() {
-        return textoLimpio.equalsIgnoreCase("STOP");
+        return textoLimpio.toUpperCase().startsWith("STOP");
     }
 
     private boolean esNumero(String texto) {
@@ -45,28 +45,35 @@ public class Instruccion {
     public String aBinario(TablaSimbolos tabla, boolean enSubprogramaCpu1) {
         String texto = textoLimpio.toUpperCase();
 
-        if (texto.equals("STOP")) {
-            return "1000100000000000";
+        if (texto.startsWith("STOP ")) {
+            String numeroCpu = texto.substring(5).trim();
+            if (numeroCpu.equals("0")){
+                return "1010000000000110";
+            }
+            if (numeroCpu.equals("1")){
+                return "1010000000000111";
+            }
+            throw new IllegalArgumentException("STOP requiere 0 o 1: " + textoLimpio);
         }
-        if (texto.startsWith("SPAWN ")) {
+        if (texto.startsWith("START ")) {
             String numeroCpu = texto.substring(6).trim();
             if (numeroCpu.equals("0")) {
-                return "1000000000000000";
+                return "1010000000000010";
             }
             if (numeroCpu.equals("1")) {
-                return "1000000000000001";
+                return "1010000000000011";
             }
-            throw new IllegalArgumentException("SPAWN necesita 0 o 1: " + textoLimpio);
+            throw new IllegalArgumentException("START necesita 0 o 1: " + textoLimpio);
         }
-        if (texto.startsWith("JOIN ")) {
-            String numeroCpu = texto.substring(5).trim();
+        if (texto.startsWith("PAUSE ")) {
+            String numeroCpu = texto.substring(6).trim();
             if (numeroCpu.equals("0")) {
-                return "1001000000000000";
+                return "1010000000000100";
             }
             if (numeroCpu.equals("1")) {
-                return "1001000000000001";
+                return "1010000000000101";
             }
-            throw new IllegalArgumentException("JOIN necesita 0 o 1: " + textoLimpio);
+            throw new IllegalArgumentException("PAUSE necesita 0 o 1: " + textoLimpio);
         }
 
         String linea = textoLimpio.replace(" ", "").replace("\t", "");

@@ -13,13 +13,17 @@ public class TraduccionASM {
     public void ensamblar(String rutaEntradaAsm, String rutaSalidaHack) throws Exception {
         ArrayList<Instruccion> instruccionesReales = new ArrayList<>();
         Scanner lector = new Scanner(new File(rutaEntradaAsm));
+        int lineaRom = 0;
         while (lector.hasNextLine()) {
             Instruccion inst = new Instruccion(lector.nextLine());
             if (inst.esVacia()) {
                 continue;
             }
-            if (!inst.esEtiqueta()) {
+            if (inst.esEtiqueta()) {
+                tabla.agregarEtiqueta(inst.obtenerNombreEtiqueta(), lineaRom);
+            }else{
                 instruccionesReales.add(inst);
+                lineaRom++;
             }
         }
         lector.close();
