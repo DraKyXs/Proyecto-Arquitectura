@@ -22,6 +22,10 @@ public class CPU {
     public Estado estado;
 
     public CPU(int id) {
+        this(id, Estado.DETENIDA);
+    }
+
+    public CPU(int id, Estado estadoInicial) {
         this.id = id;
         this.estado = estadoInicial;
     }
