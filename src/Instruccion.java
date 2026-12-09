@@ -43,18 +43,177 @@ public class Instruccion {
     }
 
     public String aBinario(TablaSimbolos tabla, boolean enSubprogramaCpu1) {
-        
+        String texto = textoLimpio.toUpperCase();
+
+        if (texto.equals("STOP")) {
+            return "1000100000000000";
+        }
+        if (texto.startsWith("SPAWN ")) {
+            String numeroCpu = texto.substring(6).trim();
+            if (numeroCpu.equals("0")) {
+                return "1000000000000000";
+            }
+            if (numeroCpu.equals("1")) {
+                return "1000000000000001";
+            }
+            throw new IllegalArgumentException("SPAWN necesita 0 o 1: " + textoLimpio);
+        }
+        if (texto.startsWith("JOIN ")) {
+            String numeroCpu = texto.substring(5).trim();
+            if (numeroCpu.equals("0")) {
+                return "1001000000000000";
+            }
+            if (numeroCpu.equals("1")) {
+                return "1001000000000001";
+            }
+            throw new IllegalArgumentException("JOIN necesita 0 o 1: " + textoLimpio);
+        }
+
+        String linea = textoLimpio.replace(" ", "").replace("\t", "");
+
+        if (linea.startsWith("@")) {
+            String simbolo = linea.substring(1);
+            if (simbolo.isEmpty()) {
+                throw new IllegalArgumentException("A-instruccion vacia");
+            }
+            if (esNumero(simbolo)) {
+                if (simbolo.length() > 5 || Integer.parseInt(simbolo) > 32767) {
+                    throw new IllegalArgumentException("Numero fuera de rango: " + simbolo);
+                }
+                return convertirA16Bits(Integer.parseInt(simbolo));
+            }
+            int direccion = tabla.obtenerDireccion(simbolo, enSubprogramaCpu1);
+            return convertirA16Bits(direccion);
+        }
+
+        String dest = "";
+        String comp = linea.toUpperCase();
+        String jump = "";
+
+        int posIgual = comp.indexOf("=");
+        if (posIgual != -1) {
+            dest = comp.substring(0, posIgual);
+            comp = comp.substring(posIgual + 1);
+        }
+        int posPuntoComa = comp.indexOf(";");
+        if (posPuntoComa != -1) {
+            jump = comp.substring(posPuntoComa + 1);
+            comp = comp.substring(0, posPuntoComa);
+        }
+        return "111" + compBits(comp) + destBits(dest) + jumpBits(jump);
     }
 
     private String compBits(String comp) {
-        
+        switch (comp) {
+            case "0":
+                return "0101010";
+            case "1":
+                return "0111111";
+            case "-1":
+                return "0111010";
+            case "D":
+                return "0001100";
+            case "A":
+                return "0110000";
+            case "!D":
+                return "0001101";
+            case "!A":
+                return "0110001";
+            case "-D":
+                return "0001111";
+            case "-A":
+                return "0110011";
+            case "D+1":
+                return "0011111";
+            case "A+1":
+                return "0110111";
+            case "D-1":
+                return "0001110";
+            case "A-1":
+                return "0110010";
+            case "D+A":
+            case "A+D":
+                return "0000010";
+            case "D-A":
+                return "0010011";
+            case "A-D":
+                return "0000111";
+            case "D&A":
+            case "A&D":
+                return "0000000";
+            case "D|A":
+            case "A|D":
+                return "0010101";
+            case "M":
+                return "1110000";
+            case "!M":
+                return "1110001";
+            case "-M":
+                return "1110011";
+            case "M+1":
+                return "1110111";
+            case "M-1":
+                return "1110010";
+            case "D+M":
+            case "M+D":
+                return "1000010";
+            case "D-M":
+                return "1010011";
+            case "M-D":
+                return "1000111";
+            case "D&M":
+            case "M&D":
+                return "1000000";
+            case "D|M":
+            case "M|D":
+                return "1010101";
+            default:
+                throw new IllegalArgumentException("Operacion invalida: " + comp);
+        }
     }
 
     private String destBits(String dest) {
-        
+        for (int i = 0; i < dest.length(); i++) {
+            char c = dest.charAt(i);
+            if (c != 'A' && c != 'D' && c != 'M') {
+                throw new IllegalArgumentException("Destino invalido: " + dest);
+            }
+        }
+        String bitA = "0";
+        String bitD = "0";
+        String bitM = "0";
+        if (dest.contains("A")) {
+            bitA = "1";
+        }
+        if (dest.contains("D")) {
+            bitD = "1";
+        }
+        if (dest.contains("M")) {
+            bitM = "1";
+        }
+        return bitA + bitD + bitM;
     }
 
     private String jumpBits(String jump) {
-        
+        switch (jump) {
+            case "":
+                return "000";
+            case "JGT":
+                return "001";
+            case "JEQ":
+                return "010";
+            case "JGE":
+                return "011";
+            case "JLT":
+                return "100";
+            case "JNE":
+                return "101";
+            case "JLE":
+                return "110";
+            case "JMP":
+                return "111";
+            default:
+                throw new IllegalArgumentException("Salto invalido: " + jump);
+        }
     }
 }
