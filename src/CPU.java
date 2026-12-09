@@ -1,19 +1,35 @@
 public class CPU {
+    public enum Estado { DETENIDA, EJECUTANDO, PAUSADA }
+
+    public static class Control {
+        public final String tipo;
+        public final int destino;
+        public final int pcInicio;
+        Control(String tipo, int destino, int pcInicio) {
+            this.tipo = tipo; this.destino = destino; this.pcInicio = pcInicio;
+        }
+    }
+    
     public static class Efecto {
         public boolean escribeRam = false;
         public int dirRam, valorRam;
+        public Control control = null;
+        public String mnemonico = "";
     }
 
     public final int id;
     public int a = 0, d = 0, pc = 0;
+    public Estado estado;
 
     public CPU(int id) {
         this.id = id;
+        this.estado = estadoInicial;
     }
 
     public Efecto ejecutar(Memoria mem) {
         Efecto ef = new Efecto();
         int inst = mem.leerRom(pc);
+        ef.mnemonico = Desensamblador.texto(inst);
 
         if ((inst & 0x8000) == 0) {
             a = inst & 0x7FFF;
@@ -21,8 +37,23 @@ public class CPU {
             return ef;
         }
 
-        if (((inst >> 13) & 0x7) != 0b111) {
+        int prefijo = (inst >> 13) & 0x7;
+        if (prefijo == 0b101) {                     // control multiprocesador
+            int op = (inst >> 1) & 0x3;
+            int cpuDestino = inst & 0x1;
+            String tipo = op == 1 ? "START" : op == 2 ? "PAUSE" : op == 3 ? "STOP" : null;
             pc = (pc + 1) & 0x7FFF;
+            if (tipo == null) {
+                ef.mnemonico += " (reservada: se ejecuta como NOP)";
+            } else {
+                ef.control = new Control(tipo, cpuDestino, d);
+            }
+            return ef;
+        }
+
+        if (prefijo != 0b111) {                     // 100 y 110: reservadas
+            pc = (pc + 1) & 0x7FFF;
+            ef.mnemonico += " (reservada: NOP)";
             return ef;
         }
 
