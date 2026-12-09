@@ -1,0 +1,16 @@
+// Caso 3: PAUSE + reanudación simple
+@TAREA
+D=A
+START 1
+
+PAUSE 1
+
+@TAREA
+D=A
+START 1
+STOP 0
+
+(TAREA)
+@2050
+M=1
+STOP 1
