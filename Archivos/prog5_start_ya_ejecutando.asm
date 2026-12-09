@@ -1,0 +1,16 @@
+// Caso 5: START sobre CPU ya ejecutando
+@TAREA
+D=A
+START 1
+
+@TAREA
+D=A
+START 1
+STOP 0
+
+(TAREA)
+@99
+D=A
+@2070
+M=D
+STOP 1
